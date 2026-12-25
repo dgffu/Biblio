@@ -4,7 +4,6 @@ import type { FormEvent, ReactNode } from 'react'
 type Verse = { book_id: string; book_name: string; chapter: number; verse: number; text: string }
 type Passage = { reference: string; verses: Verse[] }
 
-const examples = ['João 3:16–18', 'Salmos 23', 'Romanos 8:28']
 const translation = 'Almeida Corrigida Fiel'
 const source = 'https://raw.githubusercontent.com/thiagobodruk/bible/master/json/pt_acf.json'
 type BibleBook = { abbrev: string; name: string; chapters: string[][] }
@@ -46,7 +45,7 @@ const testaments = [
   },
 ]
 const initial: Passage = {
-  reference: examples[0],
+  reference: 'João 3:16–18',
   verses: [
     { book_id: 'jo', book_name: 'João', chapter: 3, verse: 16, text: 'Porque Deus amou o mundo de tal maneira que deu o seu Filho unigênito, para que todo aquele que nele crê não pereça, mas tenha a vida eterna.' },
     { book_id: 'jo', book_name: 'João', chapter: 3, verse: 17, text: 'Porque Deus enviou o seu Filho ao mundo, não para que condenasse o mundo, mas para que o mundo fosse salvo por ele.' },
@@ -57,10 +56,10 @@ const initial: Passage = {
 const icons: Record<string, ReactNode> = {
   book: <><path d="M12 6.5C9.5 4.5 6.5 4 3 5v13c3.5-1 6.5-.5 9 1.5 2.5-2 5.5-2.5 9-1.5V5c-3.5-1-6.5-.5-9 1.5Z"/><path d="M12 6.5v13"/></>,
   search: <><circle cx="10.7" cy="10.7" r="5.7"/><path d="m15 15 4.3 4.3"/></>,
-  arrow: <path d="M4 12h15m-6-6 6 6-6 6"/>,
   copy: <><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></>,
   check: <path d="m5 12 4 4L19 6"/>,
   chevron: <path d="m6 9 6 6 6-6"/>,
+  keyboard: <><rect x="2.5" y="5.5" width="19" height="13" rx="2"/><path d="M6.5 9.5h.01m3.65 0h.01m3.65 0h.01m3.65 0h.01m-11 4h.01m3.5 1h4m3.5-1h.01"/></>,
 }
 
 function Icon({ name, size = 20 }: { name: string; size?: number }) {
@@ -72,26 +71,24 @@ function BookDirectory({ activeBook, onPick }: { activeBook: string; onPick: (bo
   const toggle = useRef<HTMLButtonElement>(null)
 
   return (
-    <aside className="flex min-w-0 flex-col rounded-2xl border border-[#e4dac9] bg-[#fffcf7] md:sticky md:top-4 md:max-h-[calc(100dvh-2rem)]">
-      <div className="hidden shrink-0 border-b border-[#e8dfd2] px-5 py-5 md:block lg:px-6">
-        <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-[#6a5433]"><Icon name="book" size={17}/> Navegação</p>
-        <h2 className="font-serif text-3xl leading-tight font-medium tracking-tight">Livros da Bíblia</h2>
-        <p className="mt-1 text-sm text-[#675b4b]">66 livros em ordem bíblica</p>
+    <aside className="flex min-w-0 flex-col rounded-xl border border-[#e4dac9] bg-[#fffcf7] md:sticky md:top-3 md:max-h-[calc(100dvh-1.5rem)]">
+      <div className="hidden shrink-0 border-b border-[#e8dfd2] px-4 py-3 md:block">
+        <h2 className="font-serif text-xl leading-tight font-medium">Livros da Bíblia</h2>
       </div>
-      <button ref={toggle} type="button" aria-expanded={expanded} aria-controls="book-directory" onClick={() => setExpanded(!expanded)} className="mx-2 my-1 flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-lg px-3 text-left text-sm font-semibold text-[#59452d] hover:bg-[#f5e7c9] md:hidden">
+      <button ref={toggle} type="button" aria-expanded={expanded} aria-controls="book-directory" onClick={() => setExpanded(!expanded)} className="mx-1 my-1 flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-lg px-3 text-left text-sm font-semibold text-[#59452d] hover:bg-[#f5e7c9] md:hidden">
         <span className="flex items-center gap-2"><Icon name="book" size={18}/> Livros da Bíblia</span>
         <span className={expanded ? 'rotate-180' : ''}><Icon name="chevron" size={18}/></span>
       </button>
-      <nav id="book-directory" aria-label="Livros da Bíblia por categoria" className={`${expanded ? 'block' : 'hidden'} min-h-0 max-h-[55dvh] overflow-y-auto overscroll-contain px-4 pt-3 pb-5 max-md:border-t max-md:border-[#e8dfd2] md:block md:max-h-none lg:px-5`}>
-        <div className="grid gap-6">
+      <nav id="book-directory" aria-label="Livros da Bíblia por categoria" className={`${expanded ? 'block' : 'hidden'} min-h-0 max-h-[55dvh] overflow-y-auto overscroll-contain px-3 py-3 max-md:border-t max-md:border-[#e8dfd2] md:block md:max-h-none`}>
+        <div className="grid gap-4">
           {testaments.map(({ title, groups }) => (
             <section key={title} className="min-w-0">
-              <h3 className="mb-3 font-serif text-2xl font-medium">{title}</h3>
-              <div className="space-y-3">
+              <h3 className="mb-2 text-sm font-semibold text-[#59452d]">{title}</h3>
+              <div className="space-y-2">
                 {groups.map(({ label, palette, books }) => (
-                  <div key={label} className={`rounded-lg border-l-4 px-2.5 pt-2.5 pb-2 ${palette}`}>
-                    <h4 className="mb-2 px-1 text-sm font-bold">{label}</h4>
-                    <ul className="grid grid-cols-2 gap-1">
+                  <div key={label} className={`rounded-md border-l-2 px-1.5 pt-1.5 pb-1 ${palette}`}>
+                    <h4 className="mb-1 px-1.5 text-sm font-semibold">{label}</h4>
+                    <ul className="grid grid-cols-2 gap-x-1">
                       {books.split('|').map((book) => (
                         <li key={book}>
                           <button type="button" aria-current={activeBook === book ? 'true' : undefined} onClick={() => {
@@ -100,7 +97,7 @@ function BookDirectory({ activeBook, onPick }: { activeBook: string; onPick: (bo
                               toggle.current.focus()
                             }
                             onPick(book)
-                          }} className={`min-h-11 w-full cursor-pointer rounded-md px-2 py-1.5 text-left text-sm leading-snug hyphens-auto [overflow-wrap:anywhere] ${activeBook === book ? 'bg-[#3e3024] font-semibold text-[#fff8e9]' : 'bg-[#fffcf7]/65 font-medium hover:bg-[#fffcf7] hover:underline'}`}>{book}</button>
+                          }} className={`min-h-11 w-full cursor-pointer rounded-md px-1.5 py-1 text-left text-sm leading-tight hyphens-auto [overflow-wrap:anywhere] ${activeBook === book ? 'bg-[#3e3024] font-semibold text-[#fff8e9]' : 'hover:bg-[#fffcf7]/75 hover:underline'}`}>{book}</button>
                         </li>
                       ))}
                     </ul>
@@ -115,41 +112,8 @@ function BookDirectory({ activeBook, onPick }: { activeBook: string; onPick: (bo
   )
 }
 
-function Landscape() {
-  const ridges = [
-    'M-15 166Q39 158 71 139T133 119Q153 120 174 133T212 149Q242 148 273 128T332 121Q363 124 410 146V212H-15Z',
-    'M-15 170Q26 145 56 146T126 169Q159 180 187 161T246 150Q278 157 299 168T354 160Q377 147 410 153V212H-15Z',
-    'M-15 182Q34 177 62 182T122 184Q170 175 200 182T255 193Q278 188 312 180T410 183V212H-15Z',
-  ]
-  return (
-    <svg className="h-auto w-full text-[#76613d]" viewBox="0 0 390 204" fill="none" aria-hidden="true">
-      <defs>
-        <clipPath id="horizon"><path d={ridges[0]}/></clipPath>
-        <pattern id="etch" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M-1 4 4-1m-1 5 2-2" stroke="#806c49" strokeWidth=".42"/></pattern>
-      </defs>
-      <g stroke="currentColor" strokeWidth=".65">
-        {Array.from({ length: 29 }, (_, index) => {
-          const angle = Math.PI + (index * Math.PI) / 28
-          const start = index % 2 === 0 ? 37 : 41
-          const end = index % 2 === 0 ? 69 : 55
-          return <line key={index} x1={199 + Math.cos(angle) * start} y1={139 + Math.sin(angle) * start} x2={199 + Math.cos(angle) * end} y2={139 + Math.sin(angle) * end}/>
-        })}
-        <circle cx="199" cy="139" r="29" fill="#dfbf77" />
-        <circle cx="199" cy="139" r="25.5" strokeDasharray=".6 2"/>
-        <path d="M32 112h45m-27-7h47m-35-6h18m211 8h56m-44-7h24m-1 13h40" opacity=".58"/>
-        <path d="m98 81 1.5 4.5L104 87l-4.5 1.5L98 93l-1.5-4.5L92 87l4.5-1.5L98 81Zm196-11 1.2 3.8 3.8 1.2-3.8 1.2-1.2 3.8-1.2-3.8-3.8-1.2 3.8-1.2 1.2-3.8Z"/>
-        {ridges.map((ridge, index) => <path key={ridge} d={ridge} fill={['#e8d3a3', '#f0dfb9', '#f4e6c7'][index]}/>)}
-      </g>
-      <g clipPath="url(#horizon)">
-        <path d="M-5 176Q54 154 88 138T147 127Q165 128 184 140T235 153Q210 161 188 161T140 148Q124 141 108 149T50 169L-5 190ZM249 154Q279 132 306 127T351 131L390 145v16q-34-17-59-18t-46 9l-36 13ZM-4 191q50-14 83-5t71-1q31-8 67 2t55 7q35-14 61-12t64 5v18H-4Z" fill="url(#etch)"/>
-        {Array.from({ length: 7 }, (_, i) => <path key={i} d={`M-9 ${177 + i * 3}Q27 ${153 + i * 4} 63 ${156 + i * 4}T124 ${174 + i * 3}Q158 ${184 + i * 3} 187 ${166 + i * 4}T246 ${156 + i * 5}Q281 ${169 + i * 4} 309 ${174 + i * 3}T406 ${161 + i * 4}`} stroke="currentColor" strokeWidth=".45" opacity=".68"/>)}
-      </g>
-    </svg>
-  )
-}
-
 function normalizeReference(value: string) {
-  return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim().replace(/[–—]/g, '-').replace(/,/g, ':').replace(/\s*([:-])\s*/g, '$1').replace(/\s+/g, ' ')
+  return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim().replace(/[–—]/g, '-').replace(/,/g, ':').replace(/\s*([:-])\s*/g, '$1').replace(/\s+/g, ' ').replace(/(\d) (?=\d)/g, '$1:')
 }
 
 function findPassage(books: BibleBook[], match: RegExpMatchArray): Passage | undefined {
@@ -185,16 +149,17 @@ function findPassage(books: BibleBook[], match: RegExpMatchArray): Passage | und
 }
 
 export default function App() {
-  const [query, setQuery] = useState(examples[0])
+  const [query, setQuery] = useState('')
   const [passage, setPassage] = useState(initial)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
   const [copyStatus, setCopyStatus] = useState('')
+  const [typeToSearch, setTypeToSearch] = useState(true)
   const request = useRef<AbortController | null>(null)
   const lookupTimer = useRef<number | undefined>(undefined)
   const input = useRef<HTMLInputElement>(null)
   const reader = useRef<HTMLElement>(null)
-  const cache = useRef(new Map([[normalizeReference(examples[0]).toLowerCase(), initial]]))
+  const cache = useRef(new Map([[normalizeReference(initial.reference), initial]]))
 
   useEffect(() => () => {
     window.clearTimeout(lookupTimer.current)
@@ -216,7 +181,7 @@ export default function App() {
     const match = reference.match(/^((?:[1-3]\s*)?[a-z][a-z.\s]*?)\s*(\d+)(?::(\d+))?(?:-(\d+)(?::(\d+))?)?$/)
     if (!match || (match[5] && !match[3])) {
       if (reveal) {
-        setError('Digite um livro e um capítulo, como Salmos 23 ou João 3:16.')
+        setError('Informe o livro e o capítulo.')
         input.current?.focus()
       }
       return
@@ -272,6 +237,33 @@ export default function App() {
     lookupTimer.current = window.setTimeout(() => { void read(value) }, 500)
   }
 
+  useEffect(() => {
+    if (!typeToSearch) return
+    const desktop = window.matchMedia('(hover: hover) and (pointer: fine)')
+
+    function startTyping(event: KeyboardEvent) {
+      const field = input.current
+      if (!desktop.matches || !field || event.defaultPrevented || event.isComposing
+        || event.ctrlKey || event.metaKey || event.altKey) return
+      if (event.target instanceof Element && (
+        event.target.closest('input, textarea, select, [role="textbox"]')
+        || (event.target instanceof HTMLElement && event.target.isContentEditable)
+      )) return
+      if (event.key === 'Dead') {
+        field.focus()
+        field.select()
+        return
+      }
+      if (!/^[\p{L}\d]$/u.test(event.key)) return
+      event.preventDefault()
+      field.focus()
+      updateQuery(event.key)
+    }
+
+    window.addEventListener('keydown', startTyping)
+    return () => window.removeEventListener('keydown', startTyping)
+  })
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     void read(query, true)
@@ -287,86 +279,61 @@ export default function App() {
   }
 
   const first = passage.verses[0]
-  const meta = 'text-sm font-semibold uppercase tracking-[.16em] text-[#6a5433]'
+  const spansChapters = first.chapter !== passage.verses.at(-1)?.chapter
 
   return (
     <div className="flex min-h-screen flex-col">
       <header className="border-b border-[#e4dbcb]">
-        <div className="mx-auto flex min-h-[76px] max-w-[1440px] items-center justify-between gap-3 px-5 sm:px-9 lg:px-14">
-          <div className="flex items-center gap-3">
-            <span className="grid size-10 place-items-center rounded-[10px] bg-[#332c22] text-[#f9ebcb]"><Icon name="book" size={22}/></span>
-            <span className="font-serif text-[27px] leading-none font-semibold tracking-[-.035em]">Escritura<span className="text-[#966222]">.</span></span>
+        <div className="mx-auto flex min-h-14 max-w-[1180px] items-center justify-between gap-3 px-4 sm:px-6">
+          <div className="flex items-center gap-2.5">
+            <span className="grid size-8 place-items-center rounded-lg bg-[#332c22] text-[#f9ebcb]"><Icon name="book" size={18}/></span>
+            <h1 className="font-serif text-[23px] leading-none font-semibold tracking-[-.035em]">Escritura<span className="text-[#966222]">.</span></h1>
           </div>
-          <span className="text-sm font-semibold text-[#675b4b]">Bíblia ACF</span>
+          <button type="button" aria-label="Atalho: digitar para buscar" aria-pressed={typeToSearch} title={typeToSearch ? 'Desativar digitação fora da busca' : 'Ativar digitação fora da busca'} onClick={() => setTypeToSearch(!typeToSearch)} className={`hidden size-11 shrink-0 cursor-pointer place-items-center rounded-lg [@media(hover:hover)_and_(pointer:fine)]:grid ${typeToSearch ? 'bg-[#eee4d3] text-[#59452d]' : 'text-[#675b4b] hover:bg-[#eee4d3]'}`}><Icon name="keyboard" size={19}/></button>
         </div>
       </header>
 
-      <main className="mx-auto grid w-full max-w-[1440px] flex-1 items-start gap-5 px-5 pt-6 pb-9 sm:px-9 md:grid-cols-[minmax(15rem,0.72fr)_minmax(0,2fr)] md:gap-6 md:pt-9 lg:gap-8 lg:px-14">
+      <main className="mx-auto grid w-full max-w-[1180px] flex-1 items-start gap-3 px-4 pt-4 pb-6 sm:px-6 md:grid-cols-[minmax(14rem,0.72fr)_minmax(0,2fr)] md:gap-5 md:pt-5">
         <BookDirectory activeBook={first.book_name} onPick={(book) => {
           const reference = `${book} 1`
           setQuery(reference)
           void read(reference, 'directory')
         }}/>
-        <div className="grid min-w-0 gap-5 md:gap-6">
-        <section aria-labelledby="search-title" className="relative isolate min-w-0 overflow-hidden rounded-2xl border border-[#e2cc9d] bg-[#f5e7c9]">
-          <div className="relative z-10 px-5 py-5 sm:px-8 lg:px-9">
-            <div className="mb-2.5 flex items-center gap-2.5"><span className="h-px w-5 bg-[#99713c]"/><p className={meta}>Busca bíblica</p></div>
-            <h1 id="search-title" className="font-serif text-[clamp(2rem,3.5vw,3.4rem)] leading-[1.02] font-medium tracking-[-.055em]">Encontre uma passagem<span className="text-[#966222]">.</span></h1>
-            <form className="mt-4 max-w-[37rem]" onSubmit={submit}>
-              <label htmlFor="reference" className="mb-2 block text-sm font-semibold">Referência bíblica</label>
-              <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
-              <div className="flex min-h-[54px] items-center gap-2 rounded-lg border border-[#cbb48a] bg-[#fffbf2] px-3 focus-within:border-[#705231]">
-                <span className="shrink-0 text-[#796445]"><Icon name="search" size={19}/></span>
-                <input id="reference" ref={input} value={query} onChange={(event) => updateQuery(event.target.value)} placeholder="Ex.: João 3:16" autoComplete="off" spellCheck={false} aria-describedby="reference-help" className="min-h-12 w-full min-w-0 rounded bg-transparent text-base placeholder:text-[#6f6352] focus-visible:outline-offset-0"/>
-              </div>
-              <button className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-lg bg-[#352c21] px-4 text-[15px] font-semibold text-[#fff8e9] transition-colors hover:bg-[#59422b]" type="submit">
-                <span>Ler passagem</span><Icon name="arrow" size={18}/>
-              </button>
-              </div>
-              <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span id="reference-help" className="text-sm font-medium text-[#594a35]">Exemplos:</span>
-                {examples.map((example) => (
-                  <button key={example} type="button" onClick={() => { setQuery(example); void read(example, true) }} className="min-h-11 cursor-pointer rounded-full border border-[#cbb48a] px-3 text-sm whitespace-nowrap text-[#53422b] transition-colors hover:bg-[#e9d4a8]">{example}</button>
-                ))}
-              </div>
-              {error && <p role="alert" className="mt-3 text-sm leading-relaxed text-[#822f25]">{error}</p>}
-            </form>
-          </div>
-          <div className="pointer-events-none absolute right-0 bottom-0 hidden w-[25%] min-[1250px]:block"><Landscape/></div>
-        </section>
-
-        <section ref={reader} tabIndex={-1} aria-label="Leitor de passagens" className="min-w-0 scroll-mt-4 rounded-2xl border border-[#e4dac9] bg-[#fffcf7] shadow-[0_4px_20px_#49351c08] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#705231]">
-          <div className="border-b border-[#e8dfd2] px-6 pt-8 pb-7 sm:px-9 lg:px-12 lg:pt-10">
-            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-              <p className={`${meta} flex items-center gap-2.5`}><Icon name="book" size={17}/> Sala de leitura</p>
-              <button onClick={copyPassage} type="button" className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-[#e2d7c6] px-3 text-sm font-medium text-[#62513c] transition-colors hover:bg-[#f5eee2]"><Icon name={copyStatus === 'Copiado' ? 'check' : 'copy'} size={17}/><span>{copyStatus || 'Copiar passagem'}</span></button>
+        <div className="grid min-w-0 gap-3 md:gap-4">
+          <form role="search" aria-label="Buscar passagem" onSubmit={submit}>
+            <div className="flex items-center rounded-xl border border-[#daceba] bg-[#fffcf7] focus-within:border-[#8a602d] focus-within:ring-2 focus-within:ring-[#b58a50]">
+              <button type="submit" aria-label="Buscar" className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg text-[#6f5534] hover:bg-[#f3eadb]"><Icon name="search" size={18}/></button>
+              <input ref={input} value={query} onChange={(event) => updateQuery(event.target.value)} placeholder="Buscar passagem" aria-label="Passagem" aria-invalid={Boolean(error)} aria-describedby={error ? 'search-error' : undefined} autoComplete="off" spellCheck={false} enterKeyHint="search" className="min-h-11 w-full min-w-0 rounded-lg bg-transparent pr-3 text-base placeholder:text-[#746757] focus-visible:outline-none md:text-sm"/>
             </div>
-            <h2 className="mt-5 font-serif text-[clamp(2.75rem,5.1vw,5.1rem)] leading-[.99] font-medium tracking-[-.065em]">{passage.reference}</h2>
-            <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[#675b4b]"><span className="rounded bg-[#f2e6ce] px-2 py-0.5 text-xs font-bold tracking-[.07em] text-[#62481f]">ACF</span><span>{translation}</span></p>
+            {error && <p id="search-error" role="alert" className="mt-1.5 px-1 text-sm text-[#822f25]">{error}</p>}
+          </form>
+          <div role="status" className={pending || copyStatus ? 'px-1 text-sm text-[#675b4b]' : 'sr-only'}>
+            {pending ? 'Carregando…' : copyStatus || passage.reference}
           </div>
-          <div aria-busy={pending} className="px-6 pt-7 pb-8 sm:px-9 lg:px-12 lg:pt-8 lg:pb-10">
-            <div className="mb-5 flex items-center gap-3"><span className="grid size-8 shrink-0 place-items-center rounded-full border border-[#e6d5b7] text-[#8a602d]" aria-hidden="true">✧</span><p className={meta}>{first.book_name} <span className="px-0.5">/</span> Capítulo {first.chapter}</p></div>
-            <div className="space-y-4">
+
+          <section ref={reader} tabIndex={-1} aria-label="Leitor de passagens" className="min-w-0 scroll-mt-3 rounded-xl border border-[#e4dac9] bg-[#fffcf7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#705231]">
+            <div className="flex items-center justify-between gap-2 border-b border-[#e8dfd2] px-4 py-3 sm:px-6">
+              <div className="min-w-0">
+                <h2 className="font-serif text-[clamp(1.55rem,3vw,2.25rem)] leading-tight font-medium tracking-[-.04em]">{passage.reference}</h2>
+                <span title={translation} className="mt-1.5 inline-block rounded bg-[#f2e6ce] px-1.5 py-0.5 text-xs font-semibold tracking-wide text-[#62481f]"><span aria-hidden="true">ACF</span><span className="sr-only">{translation}</span></span>
+              </div>
+              <button onClick={copyPassage} type="button" aria-label={copyStatus || 'Copiar passagem'} title={copyStatus || 'Copiar passagem'} className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg text-[#62513c] hover:bg-[#f5eee2]"><Icon name={copyStatus === 'Copiado' ? 'check' : 'copy'} size={17}/></button>
+            </div>
+            <div aria-busy={pending} className="max-w-[73ch] space-y-3 px-4 py-4 sm:px-6 sm:py-5">
               {passage.verses.map((verse) => (
-                <p key={`${verse.book_id}-${verse.chapter}-${verse.verse}`} className={`grid items-baseline gap-3 sm:gap-4 ${first.chapter !== passage.verses.at(-1)?.chapter ? 'grid-cols-[3.5rem_minmax(0,1fr)]' : 'grid-cols-[1.7rem_minmax(0,1fr)]'}`}>
-                  <span className="text-right text-sm font-semibold tabular-nums text-[#8a602d]">{verse.chapter !== first.chapter ? `${verse.chapter}:${verse.verse}` : verse.verse}</span>
-                  <span className="font-serif text-[clamp(1.25rem,2vw,1.65rem)] leading-[1.47] text-[#352b20]">{verse.text.trim()}</span>
+                <p key={`${verse.book_id}-${verse.chapter}-${verse.verse}`} className={`grid items-baseline gap-2.5 ${spansChapters ? 'grid-cols-[3.1rem_minmax(0,1fr)]' : 'grid-cols-[1.6rem_minmax(0,1fr)]'}`}>
+                  <span className="text-right text-sm font-semibold tabular-nums text-[#8a602d]">{spansChapters ? `${verse.chapter}:${verse.verse}` : verse.verse}</span>
+                  <span className="font-serif text-[clamp(1rem,1.65vw,1.2rem)] leading-relaxed text-[#352b20]">{verse.text.trim()}</span>
                 </p>
               ))}
             </div>
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#e8dfd2] px-6 py-4 text-sm text-[#675b4b] sm:px-9 lg:px-12">
-            <span>{passage.verses.length} {passage.verses.length === 1 ? 'versículo' : 'versículos'}</span>
-            <span role="status">{pending ? 'Carregando passagem…' : copyStatus || passage.reference}</span>
-          </div>
-        </section>
+          </section>
         </div>
       </main>
 
       <footer className="border-t border-[#e4dbcb] text-sm text-[#675e52]">
-        <div className="mx-auto flex min-h-[60px] max-w-[1440px] flex-wrap items-center justify-between gap-x-5 gap-y-1 px-5 py-3 sm:px-9 lg:px-14">
-          <span className="flex items-center gap-2"><Icon name="book" size={16}/> Escritura</span>
-          <a href="https://github.com/thiagobodruk/bible" className="inline-flex min-h-11 items-center underline underline-offset-4">Fonte do texto ACF</a>
+        <div className="mx-auto flex max-w-[1180px] justify-end px-4 sm:px-6">
+          <a href="https://github.com/thiagobodruk/bible" className="inline-flex min-h-11 items-center hover:underline">Fonte do texto ACF</a>
         </div>
       </footer>
     </div>
