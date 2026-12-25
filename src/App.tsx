@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 
 type Verse = { book_id: string; book_name: string; chapter: number; verse: number; text: string }
-type Passage = { reference: string; verses: Verse[] }
+type Passage = { reference: string; verses: Verse[]; wholeBook?: boolean }
 
 const translation = 'Almeida Corrigida Fiel'
 const source = 'https://raw.githubusercontent.com/thiagobodruk/bible/master/json/pt_acf.json'
@@ -124,8 +124,9 @@ function findPassage(books: BibleBook[], match: RegExpMatchArray): Passage | und
   const book = books.find((item) => bookKey(item.name) === bookKey(aliases[name] || name))
     ?? books.find((item) => bookKey(item.abbrev) === bookKey(name))
   if (!book) return
-  const startChapter = Number(chapterText)
-  const endChapter = endText && (!verseText || endVerseText) ? Number(endText) : startChapter
+  const wholeBook = chapterText === undefined
+  const startChapter = wholeBook ? 1 : Number(chapterText)
+  const endChapter = wholeBook ? book.chapters.length : endText && (!verseText || endVerseText) ? Number(endText) : startChapter
   const startVerse = verseText ? Number(verseText) : 1
   const endVerse = endVerseText ? Number(endVerseText) : verseText ? Number(endText ?? verseText) : book.chapters[endChapter - 1]?.length
   if (!book.chapters[startChapter - 1] || !endVerse || startVerse < 1
@@ -145,8 +146,39 @@ function findPassage(books: BibleBook[], match: RegExpMatchArray): Passage | und
   const location = !verseText
     ? `${startChapter}${endChapter !== startChapter ? `–${endChapter}` : ''}`
     : `${startChapter}:${startVerse}${endChapter !== startChapter ? `–${endChapter}:${endVerse}` : endVerse !== startVerse ? `–${endVerse}` : ''}`
-  return { reference: `${book.name} ${location}`, verses }
+  return { reference: wholeBook ? book.name : `${book.name} ${location}`, verses, wholeBook }
 }
+
+function groupChapters(verses: Verse[]) {
+  const chapters: { number: number; verses: Verse[] }[] = []
+  for (const verse of verses) {
+    const last = chapters.at(-1)
+    if (last?.number === verse.chapter) last.verses.push(verse)
+    else chapters.push({ number: verse.chapter, verses: [verse] })
+  }
+  return chapters
+}
+
+const PassageText = memo(function PassageText({ passage }: { passage: Passage }) {
+  const chapters = groupChapters(passage.verses)
+  const showHeadings = passage.wholeBook || chapters.length > 1
+
+  return (
+    <div className="max-w-[73ch] space-y-5 px-4 py-4 sm:px-6 sm:py-5">
+      {chapters.map(({ number, verses }, index) => (
+        <div key={number} className={`space-y-3 ${index > 0 ? 'border-t border-[#e8dfd2] pt-4' : ''}`}>
+          {showHeadings && <h3 className="text-sm font-semibold text-[#67513a]">Capítulo {number}</h3>}
+          {verses.map((verse) => (
+            <p key={verse.verse} className="grid grid-cols-[1.6rem_minmax(0,1fr)] items-baseline gap-2.5">
+              <span className="text-right text-sm font-semibold tabular-nums text-[#8a602d]">{verse.verse}</span>
+              <span className="font-serif text-[clamp(1rem,1.65vw,1.2rem)] leading-relaxed text-[#352b20]">{verse.text.trim()}</span>
+            </p>
+          ))}
+        </div>
+      ))}
+    </div>
+  )
+})
 
 export default function App() {
   const [query, setQuery] = useState('')
@@ -178,10 +210,10 @@ export default function App() {
     setError('')
     setCopyStatus('')
     setPending(false)
-    const match = reference.match(/^((?:[1-3]\s*)?[a-z][a-z.\s]*?)\s*(\d+)(?::(\d+))?(?:-(\d+)(?::(\d+))?)?$/)
+    const match = reference.match(/^((?:[1-3]\s*)?[a-z][a-z.\s]*?)(?:\s*(\d+)(?::(\d+))?(?:-(\d+)(?::(\d+))?)?)?$/)
     if (!match || (match[5] && !match[3])) {
       if (reveal) {
-        setError('Informe o livro e o capítulo.')
+        setError('Informe o nome ou a sigla do livro.')
         input.current?.focus()
       }
       return
@@ -216,7 +248,8 @@ export default function App() {
       if (controller.signal.aborted) return
       const result = findPassage(books, match)
       if (!result) {
-        setError('Passagem não encontrada. Confira o livro, o capítulo e o versículo.')
+        if (match[2]) setError('Passagem não encontrada. Confira o livro, o capítulo e o versículo.')
+        else if (reveal) setError('Livro não encontrado. Confira o nome ou a sigla.')
         return
       }
       cache.current.set(key, result)
@@ -279,7 +312,6 @@ export default function App() {
   }
 
   const first = passage.verses[0]
-  const spansChapters = first.chapter !== passage.verses.at(-1)?.chapter
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -319,13 +351,8 @@ export default function App() {
               </div>
               <button onClick={copyPassage} type="button" aria-label={copyStatus || 'Copiar passagem'} title={copyStatus || 'Copiar passagem'} className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg text-[#62513c] hover:bg-[#f5eee2]"><Icon name={copyStatus === 'Copiado' ? 'check' : 'copy'} size={17}/></button>
             </div>
-            <div aria-busy={pending} className="max-w-[73ch] space-y-3 px-4 py-4 sm:px-6 sm:py-5">
-              {passage.verses.map((verse) => (
-                <p key={`${verse.book_id}-${verse.chapter}-${verse.verse}`} className={`grid items-baseline gap-2.5 ${spansChapters ? 'grid-cols-[3.1rem_minmax(0,1fr)]' : 'grid-cols-[1.6rem_minmax(0,1fr)]'}`}>
-                  <span className="text-right text-sm font-semibold tabular-nums text-[#8a602d]">{spansChapters ? `${verse.chapter}:${verse.verse}` : verse.verse}</span>
-                  <span className="font-serif text-[clamp(1rem,1.65vw,1.2rem)] leading-relaxed text-[#352b20]">{verse.text.trim()}</span>
-                </p>
-              ))}
+            <div aria-busy={pending}>
+              <PassageText passage={passage}/>
             </div>
           </section>
         </div>
