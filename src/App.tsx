@@ -5,6 +5,28 @@ type Verse = { book_id: string; book_name: string; chapter: number; verse: numbe
 type Passage = { reference: string; verses: Verse[] }
 
 const examples = ['John 3:16–18', 'Psalm 23', 'Romans 8:28']
+const testaments = [
+  {
+    title: 'Old Testament',
+    groups: [
+      { label: 'Law', palette: 'bg-[#f5e4b9] text-[#614316] border-[#a67831]', books: 'Genesis|Exodus|Leviticus|Numbers|Deuteronomy' },
+      { label: 'History', palette: 'bg-[#e2ead7] text-[#384d2e] border-[#6d855b]', books: 'Joshua|Judges|Ruth|1 Samuel|2 Samuel|1 Kings|2 Kings|1 Chronicles|2 Chronicles|Ezra|Nehemiah|Esther' },
+      { label: 'Poetry & Wisdom', palette: 'bg-[#f4dfd8] text-[#723a2d] border-[#a96856]', books: 'Job|Psalms|Proverbs|Ecclesiastes|Song of Solomon' },
+      { label: 'Major Prophets', palette: 'bg-[#e9e2f2] text-[#544067] border-[#856c9d]', books: 'Isaiah|Jeremiah|Lamentations|Ezekiel|Daniel' },
+      { label: 'Minor Prophets', palette: 'bg-[#dcece7] text-[#30544a] border-[#5f8a7d]', books: 'Hosea|Joel|Amos|Obadiah|Jonah|Micah|Nahum|Habakkuk|Zephaniah|Haggai|Zechariah|Malachi' },
+    ],
+  },
+  {
+    title: 'New Testament',
+    groups: [
+      { label: 'Gospels', palette: 'bg-[#f6e9cc] text-[#634821] border-[#a98747]', books: 'Matthew|Mark|Luke|John' },
+      { label: 'Early Church History', palette: 'bg-[#eaf0df] text-[#43552d] border-[#788e57]', books: 'Acts' },
+      { label: 'Paul’s Letters', palette: 'bg-[#e0e9f3] text-[#304b67] border-[#6f89a5]', books: 'Romans|1 Corinthians|2 Corinthians|Galatians|Ephesians|Philippians|Colossians|1 Thessalonians|2 Thessalonians|1 Timothy|2 Timothy|Titus|Philemon' },
+      { label: 'General Letters', palette: 'bg-[#f0e3eb] text-[#653a55] border-[#9b6889]', books: 'Hebrews|James|1 Peter|2 Peter|1 John|2 John|3 John|Jude' },
+      { label: 'Prophecy', palette: 'bg-[#efe0d1] text-[#643d21] border-[#a4744c]', books: 'Revelation' },
+    ],
+  },
+]
 const initial: Passage = {
   reference: 'John 3:16–18',
   verses: [
@@ -20,10 +42,53 @@ const icons: Record<string, ReactNode> = {
   arrow: <path d="M4 12h15m-6-6 6 6-6 6"/>,
   copy: <><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></>,
   check: <path d="m5 12 4 4L19 6"/>,
+  close: <path d="m6 6 12 12M18 6 6 18"/>,
 }
 
 function Icon({ name, size = 20 }: { name: string; size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{icons[name]}</svg>
+}
+
+function BookDirectory({ onPick }: { onPick: (book: string) => void }) {
+  const dialog = useRef<HTMLDialogElement>(null)
+
+  return (
+    <>
+      <button type="button" aria-haspopup="dialog" onClick={() => dialog.current?.showModal()} className="flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-[#d9c7a9] bg-[#fffcf7] px-3.5 text-sm font-semibold text-[#59452d] hover:bg-[#f5e7c9]">
+        <Icon name="book" size={18}/> Browse books
+      </button>
+      <dialog ref={dialog} aria-labelledby="directory-title" className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-4xl overflow-y-auto overscroll-contain rounded-2xl border border-[#e4dac9] bg-[#fffcf7] text-[#32291f] shadow-2xl backdrop:bg-[#30251a]/55">
+        <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-[#e8dfd2] bg-[#fffcf7] px-5 py-4 sm:px-8 sm:py-6">
+          <div>
+            <h2 id="directory-title" className="font-serif text-3xl leading-tight font-medium tracking-tight sm:text-4xl">Books of the Bible</h2>
+            <p className="mt-1 text-sm text-[#675b4b]">66 books in Bible order. Choose a book to read chapter 1.</p>
+          </div>
+          <button type="button" autoFocus aria-label="Close book directory" onClick={() => dialog.current?.close()} className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg border border-[#e2d7c6] text-[#62513c] hover:bg-[#f5eee2]"><Icon name="close"/></button>
+        </div>
+        <nav aria-label="Bible books by category" className="grid gap-7 px-5 py-5 sm:grid-cols-2 sm:px-8 sm:py-7">
+          {testaments.map(({ title, groups }) => (
+            <section key={title} className="min-w-0">
+              <h3 className="mb-3 font-serif text-2xl font-medium">{title}</h3>
+              <div className="space-y-3">
+                {groups.map(({ label, palette, books }) => (
+                  <div key={label} className={`rounded-lg border-l-4 p-3 ${palette}`}>
+                    <h4 className="mb-2 text-sm font-bold">{label}</h4>
+                    <ul className="grid grid-cols-2 gap-1.5">
+                      {books.split('|').map((book) => (
+                        <li key={book}>
+                          <button type="button" onClick={() => { dialog.current?.close(); onPick(book) }} className="min-h-11 w-full cursor-pointer rounded-md bg-[#fffcf7]/65 px-2.5 py-2 text-left text-sm leading-snug font-medium hover:bg-[#fffcf7] hover:underline">{book}</button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ))}
+        </nav>
+      </dialog>
+    </>
+  )
 }
 
 function Landscape() {
@@ -171,7 +236,11 @@ export default function App() {
             <span className="grid size-10 place-items-center rounded-[10px] bg-[#332c22] text-[#f9ebcb]"><Icon name="book" size={22}/></span>
             <span className="font-serif text-[27px] leading-none font-semibold tracking-[-.035em]">Scripture<span className="text-[#966222]">.</span></span>
           </div>
-          <span className="hidden text-sm text-[#675e52] sm:block">A quiet place to read the Bible</span>
+          <BookDirectory onPick={(book) => {
+            const reference = `${book} 1`
+            setQuery(reference)
+            void read(reference, true)
+          }}/>
         </div>
       </header>
 
