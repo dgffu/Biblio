@@ -4,35 +4,53 @@ import type { FormEvent, ReactNode } from 'react'
 type Verse = { book_id: string; book_name: string; chapter: number; verse: number; text: string }
 type Passage = { reference: string; verses: Verse[] }
 
-const examples = ['John 3:16–18', 'Psalm 23', 'Romans 8:28']
+const examples = ['João 3:16–18', 'Salmos 23', 'Romanos 8:28']
+const translation = 'Almeida Corrigida Fiel'
+const source = 'https://raw.githubusercontent.com/thiagobodruk/bible/master/json/pt_acf.json'
+type BibleBook = { abbrev: string; name: string; chapters: string[][] }
+let bibleRequest: Promise<BibleBook[]> | undefined
+
+function loadBible() {
+  bibleRequest ??= fetch(source).then(async (response) => {
+    if (!response.ok) throw new Error()
+    const books: BibleBook[] = await response.json()
+    if (books.length !== 66) throw new Error()
+    return books
+  }).catch((error) => {
+    bibleRequest = undefined
+    throw error
+  })
+  return bibleRequest
+}
+
 const testaments = [
   {
-    title: 'Old Testament',
+    title: 'Antigo Testamento',
     groups: [
-      { label: 'Law', palette: 'bg-[#f5e4b9] text-[#614316] border-[#a67831]', books: 'Genesis|Exodus|Leviticus|Numbers|Deuteronomy' },
-      { label: 'History', palette: 'bg-[#e2ead7] text-[#384d2e] border-[#6d855b]', books: 'Joshua|Judges|Ruth|1 Samuel|2 Samuel|1 Kings|2 Kings|1 Chronicles|2 Chronicles|Ezra|Nehemiah|Esther' },
-      { label: 'Poetry & Wisdom', palette: 'bg-[#f4dfd8] text-[#723a2d] border-[#a96856]', books: 'Job|Psalms|Proverbs|Ecclesiastes|Song of Solomon' },
-      { label: 'Major Prophets', palette: 'bg-[#e9e2f2] text-[#544067] border-[#856c9d]', books: 'Isaiah|Jeremiah|Lamentations|Ezekiel|Daniel' },
-      { label: 'Minor Prophets', palette: 'bg-[#dcece7] text-[#30544a] border-[#5f8a7d]', books: 'Hosea|Joel|Amos|Obadiah|Jonah|Micah|Nahum|Habakkuk|Zephaniah|Haggai|Zechariah|Malachi' },
+      { label: 'Lei', palette: 'bg-[#f5e4b9] text-[#614316] border-[#a67831]', books: 'Gênesis|Êxodo|Levítico|Números|Deuteronômio' },
+      { label: 'História', palette: 'bg-[#e2ead7] text-[#384d2e] border-[#6d855b]', books: 'Josué|Juízes|Rute|1 Samuel|2 Samuel|1 Reis|2 Reis|1 Crônicas|2 Crônicas|Esdras|Neemias|Ester' },
+      { label: 'Poesia e Sabedoria', palette: 'bg-[#f4dfd8] text-[#723a2d] border-[#a96856]', books: 'Jó|Salmos|Provérbios|Eclesiastes|Cantares' },
+      { label: 'Profetas Maiores', palette: 'bg-[#e9e2f2] text-[#544067] border-[#856c9d]', books: 'Isaías|Jeremias|Lamentações|Ezequiel|Daniel' },
+      { label: 'Profetas Menores', palette: 'bg-[#dcece7] text-[#30544a] border-[#5f8a7d]', books: 'Oséias|Joel|Amós|Obadias|Jonas|Miquéias|Naum|Habacuque|Sofonias|Ageu|Zacarias|Malaquias' },
     ],
   },
   {
-    title: 'New Testament',
+    title: 'Novo Testamento',
     groups: [
-      { label: 'Gospels', palette: 'bg-[#f6e9cc] text-[#634821] border-[#a98747]', books: 'Matthew|Mark|Luke|John' },
-      { label: 'Early Church History', palette: 'bg-[#eaf0df] text-[#43552d] border-[#788e57]', books: 'Acts' },
-      { label: 'Paul’s Letters', palette: 'bg-[#e0e9f3] text-[#304b67] border-[#6f89a5]', books: 'Romans|1 Corinthians|2 Corinthians|Galatians|Ephesians|Philippians|Colossians|1 Thessalonians|2 Thessalonians|1 Timothy|2 Timothy|Titus|Philemon' },
-      { label: 'General Letters', palette: 'bg-[#f0e3eb] text-[#653a55] border-[#9b6889]', books: 'Hebrews|James|1 Peter|2 Peter|1 John|2 John|3 John|Jude' },
-      { label: 'Prophecy', palette: 'bg-[#efe0d1] text-[#643d21] border-[#a4744c]', books: 'Revelation' },
+      { label: 'Evangelhos', palette: 'bg-[#f6e9cc] text-[#634821] border-[#a98747]', books: 'Mateus|Marcos|Lucas|João' },
+      { label: 'História da Igreja', palette: 'bg-[#eaf0df] text-[#43552d] border-[#788e57]', books: 'Atos' },
+      { label: 'Cartas de Paulo', palette: 'bg-[#e0e9f3] text-[#304b67] border-[#6f89a5]', books: 'Romanos|1 Coríntios|2 Coríntios|Gálatas|Efésios|Filipenses|Colossenses|1 Tessalonicenses|2 Tessalonicenses|1 Timóteo|2 Timóteo|Tito|Filemom' },
+      { label: 'Cartas Gerais', palette: 'bg-[#f0e3eb] text-[#653a55] border-[#9b6889]', books: 'Hebreus|Tiago|1 Pedro|2 Pedro|1 João|2 João|3 João|Judas' },
+      { label: 'Profecia', palette: 'bg-[#efe0d1] text-[#643d21] border-[#a4744c]', books: 'Apocalipse' },
     ],
   },
 ]
 const initial: Passage = {
-  reference: 'John 3:16–18',
+  reference: examples[0],
   verses: [
-    { book_id: 'JHN', book_name: 'John', chapter: 3, verse: 16, text: 'For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.' },
-    { book_id: 'JHN', book_name: 'John', chapter: 3, verse: 17, text: 'For God sent not his Son into the world to condemn the world; but that the world through him might be saved.' },
-    { book_id: 'JHN', book_name: 'John', chapter: 3, verse: 18, text: 'He that believeth on him is not condemned: but he that believeth not is condemned already, because he hath not believed in the name of the only begotten Son of God.' },
+    { book_id: 'jo', book_name: 'João', chapter: 3, verse: 16, text: 'Porque Deus amou o mundo de tal maneira que deu o seu Filho unigênito, para que todo aquele que nele crê não pereça, mas tenha a vida eterna.' },
+    { book_id: 'jo', book_name: 'João', chapter: 3, verse: 17, text: 'Porque Deus enviou o seu Filho ao mundo, não para que condenasse o mundo, mas para que o mundo fosse salvo por ele.' },
+    { book_id: 'jo', book_name: 'João', chapter: 3, verse: 18, text: 'Quem crê nele não é condenado; mas quem não crê já está condenado, porquanto não crê no nome do unigênito Filho de Deus.' },
   ],
 }
 
@@ -55,17 +73,17 @@ function BookDirectory({ onPick }: { onPick: (book: string) => void }) {
   return (
     <>
       <button type="button" aria-haspopup="dialog" onClick={() => dialog.current?.showModal()} className="flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-[#d9c7a9] bg-[#fffcf7] px-3.5 text-sm font-semibold text-[#59452d] hover:bg-[#f5e7c9]">
-        <Icon name="book" size={18}/> Browse books
+        <Icon name="book" size={18}/> Ver livros
       </button>
       <dialog ref={dialog} aria-labelledby="directory-title" className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-4xl overflow-y-auto overscroll-contain rounded-2xl border border-[#e4dac9] bg-[#fffcf7] text-[#32291f] shadow-2xl backdrop:bg-[#30251a]/55">
         <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-[#e8dfd2] bg-[#fffcf7] px-5 py-4 sm:px-8 sm:py-6">
           <div>
-            <h2 id="directory-title" className="font-serif text-3xl leading-tight font-medium tracking-tight sm:text-4xl">Books of the Bible</h2>
-            <p className="mt-1 text-sm text-[#675b4b]">66 books in Bible order. Choose a book to read chapter 1.</p>
+            <h2 id="directory-title" className="font-serif text-3xl leading-tight font-medium tracking-tight sm:text-4xl">Livros da Bíblia</h2>
+            <p className="mt-1 text-sm text-[#675b4b]">66 livros em ordem bíblica. Escolha um livro para ler o primeiro capítulo.</p>
           </div>
-          <button type="button" autoFocus aria-label="Close book directory" onClick={() => dialog.current?.close()} className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg border border-[#e2d7c6] text-[#62513c] hover:bg-[#f5eee2]"><Icon name="close"/></button>
+          <button type="button" autoFocus aria-label="Fechar lista de livros" onClick={() => dialog.current?.close()} className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg border border-[#e2d7c6] text-[#62513c] hover:bg-[#f5eee2]"><Icon name="close"/></button>
         </div>
-        <nav aria-label="Bible books by category" className="grid gap-7 px-5 py-5 sm:grid-cols-2 sm:px-8 sm:py-7">
+        <nav aria-label="Livros da Bíblia por categoria" className="grid gap-7 px-5 py-5 sm:grid-cols-2 sm:px-8 sm:py-7">
           {testaments.map(({ title, groups }) => (
             <section key={title} className="min-w-0">
               <h3 className="mb-3 font-serif text-2xl font-medium">{title}</h3>
@@ -125,7 +143,39 @@ function Landscape() {
 }
 
 function normalizeReference(value: string) {
-  return value.trim().replace(/[–—]/g, '-').replace(/\s*([:-])\s*/g, '$1').replace(/\s+/g, ' ')
+  return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim().replace(/[–—]/g, '-').replace(/,/g, ':').replace(/\s*([:-])\s*/g, '$1').replace(/\s+/g, ' ')
+}
+
+function findPassage(books: BibleBook[], match: RegExpMatchArray): Passage | undefined {
+  const [, name, chapterText, verseText, endText, endVerseText] = match
+  const aliases: Record<string, string> = { salmo: 'Salmos', canticos: 'Cantares', 'cantico dos canticos': 'Cantares', 'atos dos apostolos': 'Atos' }
+  const bookKey = (value: string) => normalizeReference(value).replace(/[.\s]/g, '')
+  // Match full names first: "Jó" and the abbreviation for "João" share a key.
+  const book = books.find((item) => bookKey(item.name) === bookKey(aliases[name] || name))
+    ?? books.find((item) => bookKey(item.abbrev) === bookKey(name))
+  if (!book) return
+  const startChapter = Number(chapterText)
+  const endChapter = endText && (!verseText || endVerseText) ? Number(endText) : startChapter
+  const startVerse = verseText ? Number(verseText) : 1
+  const endVerse = endVerseText ? Number(endVerseText) : verseText ? Number(endText ?? verseText) : book.chapters[endChapter - 1]?.length
+  if (!book.chapters[startChapter - 1] || !endVerse || startVerse < 1
+      || startVerse > book.chapters[startChapter - 1].length || endChapter < startChapter
+      || endVerse > (book.chapters[endChapter - 1]?.length ?? 0)
+      || (startChapter === endChapter && endVerse < startVerse)) return
+
+  const verses: Verse[] = []
+  for (let chapter = startChapter; chapter <= endChapter; chapter++) {
+    const lines = book.chapters[chapter - 1]
+    const from = chapter === startChapter ? startVerse : 1
+    const to = chapter === endChapter ? endVerse : lines.length
+    for (let verse = from; verse <= to; verse++) {
+      verses.push({ book_id: book.abbrev, book_name: book.name, chapter, verse, text: lines[verse - 1] })
+    }
+  }
+  const location = !verseText
+    ? `${startChapter}${endChapter !== startChapter ? `–${endChapter}` : ''}`
+    : `${startChapter}:${startVerse}${endChapter !== startChapter ? `–${endChapter}:${endVerse}` : endVerse !== startVerse ? `–${endVerse}` : ''}`
+  return { reference: `${book.name} ${location}`, verses }
 }
 
 export default function App() {
@@ -157,9 +207,10 @@ export default function App() {
     setError('')
     setCopyStatus('')
     setPending(false)
-    if (!/^(?:[1-3]\s*)?[a-z][a-z.\s]*\d+(?::\d+)?(?:-\d+(?::\d+)?)?$/i.test(reference)) {
+    const match = reference.match(/^((?:[1-3]\s*)?[a-z][a-z.\s]*?)\s*(\d+)(?::(\d+))?(?:-(\d+)(?::(\d+))?)?$/)
+    if (!match || (match[5] && !match[3])) {
       if (reveal) {
-        setError('Enter a book and chapter, like Psalm 23 or John 3:16.')
+        setError('Digite um livro e um capítulo, como Salmos 23 ou João 3:16.')
         input.current?.focus()
       }
       return
@@ -180,23 +231,17 @@ export default function App() {
     request.current = controller
     setPending(true)
     try {
-      const response = await fetch(`https://bible-api.com/${encodeURIComponent(reference)}?translation=kjv`, { signal: controller.signal })
-      if (response.status === 400 || response.status === 404) {
-        setError("That passage wasn’t found. Check the book, chapter, and verse.")
-        return
-      }
-      if (!response.ok) throw new Error()
-      const result: Passage = await response.json()
+      const books = await loadBible()
       if (controller.signal.aborted) return
-      if (!result.verses?.length) {
-        setError("That passage wasn’t found. Check the book, chapter, and verse.")
+      const result = findPassage(books, match)
+      if (!result) {
+        setError('Passagem não encontrada. Confira o livro, o capítulo e o versículo.')
         return
       }
-      const formatted = { ...result, reference: result.reference.replace(/(\d)-(?=\d)/g, '$1–') }
-      cache.current.set(key, formatted)
-      show(formatted)
+      cache.current.set(key, result)
+      show(result)
     } catch {
-      if (!controller.signal.aborted) setError('Could not load the passage. Check your connection and try again.')
+      if (!controller.signal.aborted) setError('Não foi possível carregar a passagem. Confira sua conexão e tente novamente.')
     } finally {
       if (!controller.signal.aborted) setPending(false)
     }
@@ -218,10 +263,10 @@ export default function App() {
 
   async function copyPassage() {
     try {
-      await navigator.clipboard.writeText(`${passage.reference} (KJV)\n\n${passage.verses.map((verse) => `${verse.verse} ${verse.text.trim()}`).join('\n')}`)
-      setCopyStatus('Copied')
+      await navigator.clipboard.writeText(`${passage.reference} (ACF)\n\n${passage.verses.map((verse) => `${verse.chapter}:${verse.verse} ${verse.text.trim()}`).join('\n')}`)
+      setCopyStatus('Copiado')
     } catch {
-      setCopyStatus('Copy unavailable')
+      setCopyStatus('Não foi possível copiar')
     }
   }
 
@@ -234,7 +279,7 @@ export default function App() {
         <div className="mx-auto flex min-h-[76px] max-w-[1440px] items-center justify-between gap-3 px-5 sm:px-9 lg:px-14">
           <div className="flex items-center gap-3">
             <span className="grid size-10 place-items-center rounded-[10px] bg-[#332c22] text-[#f9ebcb]"><Icon name="book" size={22}/></span>
-            <span className="font-serif text-[27px] leading-none font-semibold tracking-[-.035em]">Scripture<span className="text-[#966222]">.</span></span>
+            <span className="font-serif text-[27px] leading-none font-semibold tracking-[-.035em]">Escritura<span className="text-[#966222]">.</span></span>
           </div>
           <BookDirectory onPick={(book) => {
             const reference = `${book} 1`
@@ -247,19 +292,19 @@ export default function App() {
       <main className="mx-auto grid w-full max-w-[1440px] flex-1 items-start gap-6 px-5 pt-8 pb-9 sm:px-9 md:grid-cols-[minmax(265px,0.86fr)_minmax(0,1.6fr)] md:pt-12 lg:gap-8 lg:px-14 lg:pt-16">
         <aside className="relative isolate flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[#e2cc9d] bg-[#f5e7c9]">
           <div className="px-6 pt-8 sm:px-8 lg:px-9 lg:pt-10">
-            <div className="mb-5 flex items-center gap-2.5"><span className="h-px w-5 bg-[#99713c]"/><p className={meta}>Passage finder</p></div>
-            <h1 className="font-serif text-[clamp(2.6rem,4.1vw,4.1rem)] leading-[.97] font-medium tracking-[-.065em]">Find a<br className="hidden md:block"/> passage<span className="text-[#966222]">.</span></h1>
-            <p className="mt-5 max-w-[28ch] text-[15px] leading-[1.65] text-[#594a35]">Enter a book, chapter, or verse to go straight to the words you’re looking for.</p>
+            <div className="mb-5 flex items-center gap-2.5"><span className="h-px w-5 bg-[#99713c]"/><p className={meta}>Busca bíblica</p></div>
+            <h1 className="font-serif text-[clamp(2.35rem,3.8vw,3.85rem)] leading-[.97] font-medium tracking-[-.065em]">Encontre uma passagem<span className="text-[#966222]">.</span></h1>
+            <p className="mt-5 max-w-[31ch] text-[15px] leading-[1.65] text-[#594a35]">Digite o nome do livro e o capítulo. Para ler um trecho, inclua os versículos.</p>
             <form className="mt-7" onSubmit={submit}>
-              <label htmlFor="reference" className="mb-2 block text-sm font-semibold">Scripture reference</label>
+              <label htmlFor="reference" className="mb-2 block text-sm font-semibold">Referência bíblica</label>
               <div className="flex min-h-[54px] items-center gap-2 rounded-lg border border-[#cbb48a] bg-[#fffbf2] px-3 focus-within:border-[#705231]">
                 <span className="shrink-0 text-[#796445]"><Icon name="search" size={19}/></span>
-                <input id="reference" ref={input} value={query} onChange={(event) => updateQuery(event.target.value)} placeholder="e.g. John 3:16" autoComplete="off" spellCheck={false} aria-describedby="reference-help" className="min-h-12 w-full min-w-0 rounded bg-transparent text-base placeholder:text-[#6f6352] focus-visible:outline-offset-0"/>
+                <input id="reference" ref={input} value={query} onChange={(event) => updateQuery(event.target.value)} placeholder="Ex.: João 3:16" autoComplete="off" spellCheck={false} aria-describedby="reference-help" className="min-h-12 w-full min-w-0 rounded bg-transparent text-base placeholder:text-[#6f6352] focus-visible:outline-offset-0"/>
               </div>
               <button className="mt-3 flex min-h-[50px] w-full cursor-pointer items-center justify-between rounded-lg bg-[#352c21] px-4 text-[15px] font-semibold text-[#fff8e9] transition-colors hover:bg-[#59422b]" type="submit">
-                <span>Read passage</span><Icon name="arrow" size={18}/>
+                <span>Ler passagem</span><Icon name="arrow" size={18}/>
               </button>
-              <p id="reference-help" className="mt-4 text-sm font-medium text-[#594a35]">Try an example</p>
+              <p id="reference-help" className="mt-4 text-sm font-medium text-[#594a35]">Experimente um exemplo</p>
               <div className="mt-1 flex flex-wrap gap-2">
                 {examples.map((example) => (
                   <button key={example} type="button" onClick={() => { setQuery(example); void read(example, true) }} className="min-h-11 cursor-pointer rounded-full border border-[#cbb48a] px-3 text-sm whitespace-nowrap text-[#53422b] transition-colors hover:bg-[#e9d4a8]">{example}</button>
@@ -271,20 +316,20 @@ export default function App() {
           <div className="mt-1 max-md:max-h-36 max-md:overflow-hidden"><Landscape/></div>
         </aside>
 
-        <section ref={reader} aria-label="Passage reader" className="min-w-0 scroll-mt-4 rounded-2xl border border-[#e4dac9] bg-[#fffcf7] shadow-[0_4px_20px_#49351c08]">
+        <section ref={reader} aria-label="Leitor de passagens" className="min-w-0 scroll-mt-4 rounded-2xl border border-[#e4dac9] bg-[#fffcf7] shadow-[0_4px_20px_#49351c08]">
           <div className="border-b border-[#e8dfd2] px-6 pt-8 pb-7 sm:px-9 lg:px-12 lg:pt-10">
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-              <p className={`${meta} flex items-center gap-2.5`}><Icon name="book" size={17}/> The reading room</p>
-              <button onClick={copyPassage} type="button" className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-[#e2d7c6] px-3 text-sm font-medium text-[#62513c] transition-colors hover:bg-[#f5eee2]"><Icon name={copyStatus === 'Copied' ? 'check' : 'copy'} size={17}/><span>{copyStatus || 'Copy passage'}</span></button>
+              <p className={`${meta} flex items-center gap-2.5`}><Icon name="book" size={17}/> Sala de leitura</p>
+              <button onClick={copyPassage} type="button" className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-[#e2d7c6] px-3 text-sm font-medium text-[#62513c] transition-colors hover:bg-[#f5eee2]"><Icon name={copyStatus === 'Copiado' ? 'check' : 'copy'} size={17}/><span>{copyStatus || 'Copiar passagem'}</span></button>
             </div>
             <h2 className="mt-5 font-serif text-[clamp(2.75rem,5.1vw,5.1rem)] leading-[.99] font-medium tracking-[-.065em]">{passage.reference}</h2>
-            <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[#675b4b]"><span className="rounded bg-[#f2e6ce] px-2 py-0.5 text-xs font-bold tracking-[.07em] text-[#62481f]">KJV</span><span>King James Version</span></p>
+            <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[#675b4b]"><span className="rounded bg-[#f2e6ce] px-2 py-0.5 text-xs font-bold tracking-[.07em] text-[#62481f]">ACF</span><span>{translation}</span></p>
           </div>
           <div aria-busy={pending} className="px-6 pt-7 pb-8 sm:px-9 lg:px-12 lg:pt-8 lg:pb-10">
-            <div className="mb-5 flex items-center gap-3"><span className="grid size-8 shrink-0 place-items-center rounded-full border border-[#e6d5b7] text-[#8a602d]" aria-hidden="true">✧</span><p className={meta}>{first.book_name} <span className="px-0.5">/</span> Chapter {first.chapter}</p></div>
+            <div className="mb-5 flex items-center gap-3"><span className="grid size-8 shrink-0 place-items-center rounded-full border border-[#e6d5b7] text-[#8a602d]" aria-hidden="true">✧</span><p className={meta}>{first.book_name} <span className="px-0.5">/</span> Capítulo {first.chapter}</p></div>
             <div className="space-y-4">
               {passage.verses.map((verse) => (
-                <p key={`${verse.book_id}-${verse.chapter}-${verse.verse}`} className="grid grid-cols-[1.7rem_minmax(0,1fr)] items-baseline gap-3 sm:gap-4">
+                <p key={`${verse.book_id}-${verse.chapter}-${verse.verse}`} className={`grid items-baseline gap-3 sm:gap-4 ${first.chapter !== passage.verses.at(-1)?.chapter ? 'grid-cols-[3.5rem_minmax(0,1fr)]' : 'grid-cols-[1.7rem_minmax(0,1fr)]'}`}>
                   <span className="text-right text-sm font-semibold tabular-nums text-[#8a602d]">{verse.chapter !== first.chapter ? `${verse.chapter}:${verse.verse}` : verse.verse}</span>
                   <span className="font-serif text-[clamp(1.25rem,2vw,1.65rem)] leading-[1.47] text-[#352b20]">{verse.text.trim()}</span>
                 </p>
@@ -292,16 +337,16 @@ export default function App() {
             </div>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#e8dfd2] px-6 py-4 text-sm text-[#675b4b] sm:px-9 lg:px-12">
-            <span>{passage.verses.length} {passage.verses.length === 1 ? 'verse' : 'verses'}</span>
-            <span role="status">{pending ? 'Loading passage…' : copyStatus || passage.reference}</span>
+            <span>{passage.verses.length} {passage.verses.length === 1 ? 'versículo' : 'versículos'}</span>
+            <span role="status">{pending ? 'Carregando passagem…' : copyStatus || passage.reference}</span>
           </div>
         </section>
       </main>
 
       <footer className="border-t border-[#e4dbcb] text-sm text-[#675e52]">
         <div className="mx-auto flex min-h-[60px] max-w-[1440px] flex-wrap items-center justify-between gap-x-5 gap-y-1 px-5 py-3 sm:px-9 lg:px-14">
-          <span className="flex items-center gap-2"><Icon name="book" size={16}/> Scripture</span>
-          <span>King James Version</span>
+          <span className="flex items-center gap-2"><Icon name="book" size={16}/> Escritura</span>
+          <a href="https://github.com/thiagobodruk/bible" className="inline-flex min-h-11 items-center underline underline-offset-4">Fonte do texto ACF</a>
         </div>
       </footer>
     </div>
