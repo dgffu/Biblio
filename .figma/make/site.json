@@ -1,1 +1,11 @@
-{}
+{
+  "title": "Bilbio",
+  "description": "Find Bible passages instantly by entering a book, chapter, or reference, making scripture quick and easy to access for readers and study.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
