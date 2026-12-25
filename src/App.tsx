@@ -60,41 +60,47 @@ const icons: Record<string, ReactNode> = {
   arrow: <path d="M4 12h15m-6-6 6 6-6 6"/>,
   copy: <><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></>,
   check: <path d="m5 12 4 4L19 6"/>,
-  close: <path d="m6 6 12 12M18 6 6 18"/>,
+  chevron: <path d="m6 9 6 6 6-6"/>,
 }
 
 function Icon({ name, size = 20 }: { name: string; size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{icons[name]}</svg>
 }
 
-function BookDirectory({ onPick }: { onPick: (book: string) => void }) {
-  const dialog = useRef<HTMLDialogElement>(null)
+function BookDirectory({ activeBook, onPick }: { activeBook: string; onPick: (book: string) => void }) {
+  const [expanded, setExpanded] = useState(false)
+  const toggle = useRef<HTMLButtonElement>(null)
 
   return (
-    <>
-      <button type="button" aria-haspopup="dialog" onClick={() => dialog.current?.showModal()} className="flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-[#d9c7a9] bg-[#fffcf7] px-3.5 text-sm font-semibold text-[#59452d] hover:bg-[#f5e7c9]">
-        <Icon name="book" size={18}/> Ver livros
+    <aside className="flex min-w-0 flex-col rounded-2xl border border-[#e4dac9] bg-[#fffcf7] md:sticky md:top-4 md:max-h-[calc(100dvh-2rem)]">
+      <div className="hidden shrink-0 border-b border-[#e8dfd2] px-5 py-5 md:block lg:px-6">
+        <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-[#6a5433]"><Icon name="book" size={17}/> Navegação</p>
+        <h2 className="font-serif text-3xl leading-tight font-medium tracking-tight">Livros da Bíblia</h2>
+        <p className="mt-1 text-sm text-[#675b4b]">66 livros em ordem bíblica</p>
+      </div>
+      <button ref={toggle} type="button" aria-expanded={expanded} aria-controls="book-directory" onClick={() => setExpanded(!expanded)} className="mx-2 my-1 flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-lg px-3 text-left text-sm font-semibold text-[#59452d] hover:bg-[#f5e7c9] md:hidden">
+        <span className="flex items-center gap-2"><Icon name="book" size={18}/> Livros da Bíblia</span>
+        <span className={expanded ? 'rotate-180' : ''}><Icon name="chevron" size={18}/></span>
       </button>
-      <dialog ref={dialog} aria-labelledby="directory-title" className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-4xl overflow-y-auto overscroll-contain rounded-2xl border border-[#e4dac9] bg-[#fffcf7] text-[#32291f] shadow-2xl backdrop:bg-[#30251a]/55">
-        <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-[#e8dfd2] bg-[#fffcf7] px-5 py-4 sm:px-8 sm:py-6">
-          <div>
-            <h2 id="directory-title" className="font-serif text-3xl leading-tight font-medium tracking-tight sm:text-4xl">Livros da Bíblia</h2>
-            <p className="mt-1 text-sm text-[#675b4b]">66 livros em ordem bíblica. Escolha um livro para ler o primeiro capítulo.</p>
-          </div>
-          <button type="button" autoFocus aria-label="Fechar lista de livros" onClick={() => dialog.current?.close()} className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg border border-[#e2d7c6] text-[#62513c] hover:bg-[#f5eee2]"><Icon name="close"/></button>
-        </div>
-        <nav aria-label="Livros da Bíblia por categoria" className="grid gap-7 px-5 py-5 sm:grid-cols-2 sm:px-8 sm:py-7">
+      <nav id="book-directory" aria-label="Livros da Bíblia por categoria" className={`${expanded ? 'block' : 'hidden'} min-h-0 max-h-[55dvh] overflow-y-auto overscroll-contain px-4 pt-3 pb-5 max-md:border-t max-md:border-[#e8dfd2] md:block md:max-h-none lg:px-5`}>
+        <div className="grid gap-6">
           {testaments.map(({ title, groups }) => (
             <section key={title} className="min-w-0">
               <h3 className="mb-3 font-serif text-2xl font-medium">{title}</h3>
               <div className="space-y-3">
                 {groups.map(({ label, palette, books }) => (
-                  <div key={label} className={`rounded-lg border-l-4 p-3 ${palette}`}>
-                    <h4 className="mb-2 text-sm font-bold">{label}</h4>
-                    <ul className="grid grid-cols-2 gap-1.5">
+                  <div key={label} className={`rounded-lg border-l-4 px-2.5 pt-2.5 pb-2 ${palette}`}>
+                    <h4 className="mb-2 px-1 text-sm font-bold">{label}</h4>
+                    <ul className="grid grid-cols-2 gap-1">
                       {books.split('|').map((book) => (
                         <li key={book}>
-                          <button type="button" onClick={() => { dialog.current?.close(); onPick(book) }} className="min-h-11 w-full cursor-pointer rounded-md bg-[#fffcf7]/65 px-2.5 py-2 text-left text-sm leading-snug font-medium hover:bg-[#fffcf7] hover:underline">{book}</button>
+                          <button type="button" aria-current={activeBook === book ? 'true' : undefined} onClick={() => {
+                            if (toggle.current?.getClientRects().length) {
+                              setExpanded(false)
+                              toggle.current.focus()
+                            }
+                            onPick(book)
+                          }} className={`min-h-11 w-full cursor-pointer rounded-md px-2 py-1.5 text-left text-sm leading-snug hyphens-auto [overflow-wrap:anywhere] ${activeBook === book ? 'bg-[#3e3024] font-semibold text-[#fff8e9]' : 'bg-[#fffcf7]/65 font-medium hover:bg-[#fffcf7] hover:underline'}`}>{book}</button>
                         </li>
                       ))}
                     </ul>
@@ -103,9 +109,9 @@ function BookDirectory({ onPick }: { onPick: (book: string) => void }) {
               </div>
             </section>
           ))}
-        </nav>
-      </dialog>
-    </>
+        </div>
+      </nav>
+    </aside>
   )
 }
 
@@ -200,7 +206,7 @@ export default function App() {
     return () => window.clearTimeout(timer)
   }, [copyStatus])
 
-  async function read(value: string, reveal = false) {
+  async function read(value: string, reveal: boolean | 'directory' = false) {
     window.clearTimeout(lookupTimer.current)
     request.current?.abort()
     const reference = normalizeReference(value)
@@ -218,8 +224,18 @@ export default function App() {
 
     function show(result: Passage) {
       setPassage(result)
-      if (reveal && window.matchMedia('(max-width: 767px)').matches) {
-        window.requestAnimationFrame(() => reader.current?.scrollIntoView({ block: 'start' }))
+      if (reveal) {
+        window.requestAnimationFrame(() => {
+          const panel = reader.current
+          if (!panel) return
+          if (window.matchMedia('(width < 48rem)').matches) {
+            if (reveal === 'directory') panel.focus({ preventScroll: true })
+            panel.scrollIntoView({ block: 'start' })
+          } else if (reveal === 'directory') {
+            const top = panel.getBoundingClientRect().top
+            if (top < 0 || top > window.innerHeight - 160) panel.scrollIntoView({ block: 'start' })
+          }
+        })
       }
     }
 
@@ -281,31 +297,34 @@ export default function App() {
             <span className="grid size-10 place-items-center rounded-[10px] bg-[#332c22] text-[#f9ebcb]"><Icon name="book" size={22}/></span>
             <span className="font-serif text-[27px] leading-none font-semibold tracking-[-.035em]">Escritura<span className="text-[#966222]">.</span></span>
           </div>
-          <BookDirectory onPick={(book) => {
-            const reference = `${book} 1`
-            setQuery(reference)
-            void read(reference, true)
-          }}/>
+          <span className="text-sm font-semibold text-[#675b4b]">Bíblia ACF</span>
         </div>
       </header>
 
-      <main className="mx-auto grid w-full max-w-[1440px] flex-1 items-start gap-6 px-5 pt-8 pb-9 sm:px-9 md:grid-cols-[minmax(265px,0.86fr)_minmax(0,1.6fr)] md:pt-12 lg:gap-8 lg:px-14 lg:pt-16">
-        <aside className="relative isolate flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[#e2cc9d] bg-[#f5e7c9]">
-          <div className="px-6 pt-8 sm:px-8 lg:px-9 lg:pt-10">
-            <div className="mb-5 flex items-center gap-2.5"><span className="h-px w-5 bg-[#99713c]"/><p className={meta}>Busca bíblica</p></div>
-            <h1 className="font-serif text-[clamp(2.35rem,3.8vw,3.85rem)] leading-[.97] font-medium tracking-[-.065em]">Encontre uma passagem<span className="text-[#966222]">.</span></h1>
-            <p className="mt-5 max-w-[31ch] text-[15px] leading-[1.65] text-[#594a35]">Digite o nome do livro e o capítulo. Para ler um trecho, inclua os versículos.</p>
-            <form className="mt-7" onSubmit={submit}>
+      <main className="mx-auto grid w-full max-w-[1440px] flex-1 items-start gap-5 px-5 pt-6 pb-9 sm:px-9 md:grid-cols-[minmax(15rem,0.72fr)_minmax(0,2fr)] md:gap-6 md:pt-9 lg:gap-8 lg:px-14">
+        <BookDirectory activeBook={first.book_name} onPick={(book) => {
+          const reference = `${book} 1`
+          setQuery(reference)
+          void read(reference, 'directory')
+        }}/>
+        <div className="grid min-w-0 gap-5 md:gap-6">
+        <section aria-labelledby="search-title" className="relative isolate min-w-0 overflow-hidden rounded-2xl border border-[#e2cc9d] bg-[#f5e7c9]">
+          <div className="relative z-10 px-5 py-5 sm:px-8 lg:px-9">
+            <div className="mb-2.5 flex items-center gap-2.5"><span className="h-px w-5 bg-[#99713c]"/><p className={meta}>Busca bíblica</p></div>
+            <h1 id="search-title" className="font-serif text-[clamp(2rem,3.5vw,3.4rem)] leading-[1.02] font-medium tracking-[-.055em]">Encontre uma passagem<span className="text-[#966222]">.</span></h1>
+            <form className="mt-4 max-w-[37rem]" onSubmit={submit}>
               <label htmlFor="reference" className="mb-2 block text-sm font-semibold">Referência bíblica</label>
+              <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
               <div className="flex min-h-[54px] items-center gap-2 rounded-lg border border-[#cbb48a] bg-[#fffbf2] px-3 focus-within:border-[#705231]">
                 <span className="shrink-0 text-[#796445]"><Icon name="search" size={19}/></span>
                 <input id="reference" ref={input} value={query} onChange={(event) => updateQuery(event.target.value)} placeholder="Ex.: João 3:16" autoComplete="off" spellCheck={false} aria-describedby="reference-help" className="min-h-12 w-full min-w-0 rounded bg-transparent text-base placeholder:text-[#6f6352] focus-visible:outline-offset-0"/>
               </div>
-              <button className="mt-3 flex min-h-[50px] w-full cursor-pointer items-center justify-between rounded-lg bg-[#352c21] px-4 text-[15px] font-semibold text-[#fff8e9] transition-colors hover:bg-[#59422b]" type="submit">
+              <button className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-lg bg-[#352c21] px-4 text-[15px] font-semibold text-[#fff8e9] transition-colors hover:bg-[#59422b]" type="submit">
                 <span>Ler passagem</span><Icon name="arrow" size={18}/>
               </button>
-              <p id="reference-help" className="mt-4 text-sm font-medium text-[#594a35]">Experimente um exemplo</p>
-              <div className="mt-1 flex flex-wrap gap-2">
+              </div>
+              <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span id="reference-help" className="text-sm font-medium text-[#594a35]">Exemplos:</span>
                 {examples.map((example) => (
                   <button key={example} type="button" onClick={() => { setQuery(example); void read(example, true) }} className="min-h-11 cursor-pointer rounded-full border border-[#cbb48a] px-3 text-sm whitespace-nowrap text-[#53422b] transition-colors hover:bg-[#e9d4a8]">{example}</button>
                 ))}
@@ -313,10 +332,10 @@ export default function App() {
               {error && <p role="alert" className="mt-3 text-sm leading-relaxed text-[#822f25]">{error}</p>}
             </form>
           </div>
-          <div className="mt-1 max-md:max-h-36 max-md:overflow-hidden"><Landscape/></div>
-        </aside>
+          <div className="pointer-events-none absolute right-0 bottom-0 hidden w-[25%] min-[1250px]:block"><Landscape/></div>
+        </section>
 
-        <section ref={reader} aria-label="Leitor de passagens" className="min-w-0 scroll-mt-4 rounded-2xl border border-[#e4dac9] bg-[#fffcf7] shadow-[0_4px_20px_#49351c08]">
+        <section ref={reader} tabIndex={-1} aria-label="Leitor de passagens" className="min-w-0 scroll-mt-4 rounded-2xl border border-[#e4dac9] bg-[#fffcf7] shadow-[0_4px_20px_#49351c08] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#705231]">
           <div className="border-b border-[#e8dfd2] px-6 pt-8 pb-7 sm:px-9 lg:px-12 lg:pt-10">
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
               <p className={`${meta} flex items-center gap-2.5`}><Icon name="book" size={17}/> Sala de leitura</p>
@@ -341,6 +360,7 @@ export default function App() {
             <span role="status">{pending ? 'Carregando passagem…' : copyStatus || passage.reference}</span>
           </div>
         </section>
+        </div>
       </main>
 
       <footer className="border-t border-[#e4dbcb] text-sm text-[#675e52]">
